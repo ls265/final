@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>심야의 타로 · 카드를 골라주세요</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cinzel+Decorative:wght@700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink-deep:#100c22;
+    --ink-panel:#1c1638;
+    --ink-panel-2:#241c47;
+    --violet:#8a6fd8;
+    --gold:#c9a227;
+    --gold-soft:#e4c96b;
+    --parchment:#ece4d3;
+    --parchment-dim:#a99fc4;
+    --line:rgba(201,162,39,0.28);
+    --radius: clamp(160px, 30vw, 400px);
+    --cardw: clamp(42px, 7vw, 80px);
+    --cardh: calc(var(--cardw) * 1.58);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(ellipse at 20% -10%, rgba(138,111,216,0.20), transparent 55%),
+      radial-gradient(ellipse at 85% 110%, rgba(201,162,39,0.12), transparent 50%),
+      var(--ink-deep);
+    color:var(--parchment);
+    font-family:'EB Garamond', serif;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:52px 16px 80px;
+    overflow-x:hidden;
+    position:relative;
+  }
+
+  .stars{position:fixed; inset:0; pointer-events:none; z-index:0;}
+  .stars span{
+    position:absolute; width:2px; height:2px; border-radius:50%;
+    background:var(--gold-soft); opacity:0.5;
+    animation:twinkle 4.5s ease-in-out infinite;
+  }
+  @keyframes twinkle{ 0%,100%{opacity:.15; transform:scale(1);} 50%{opacity:.85; transform:scale(1.6);} }
+
+  header{ text-align:center; max-width:640px; position:relative; z-index:1; margin-bottom:6px;}
+  .eyebrow{
+    font-family:'Cinzel', serif; letter-spacing:.4em; font-size:11px;
+    color:var(--gold); text-transform:uppercase; margin-bottom:16px;
+  }
+  h1{
+    font-family:'Cinzel Decorative', serif; font-weight:700;
+    font-size:clamp(30px,6vw,50px); margin:0 0 12px;
+    color:var(--parchment);
+    text-shadow:0 0 28px rgba(138,111,216,0.45);
+    letter-spacing:.02em;
+  }
+  .sub{ color:var(--parchment-dim); font-size:17px; font-style:italic; line-height:1.6; margin:0;}
+
+  .divider{ width:1px; height:38px; background:linear-gradient(var(--gold), transparent); margin:26px 0; position:relative; z-index:1;}
+
+  .ask{
+    position:relative; z-index:1;
+    width:100%; max-width:440px;
+    display:flex; flex-direction:column; align-items:center; gap:14px;
+    margin-bottom:20px;
+  }
+  .ask label{
+    font-family:'Cinzel', serif; font-size:12px; letter-spacing:.2em;
+    color:var(--parchment-dim); text-transform:uppercase;
+  }
+  .ask input{
+    width:100%; background:var(--ink-panel); border:1px solid var(--line);
+    color:var(--parchment); font-family:'EB Garamond', serif; font-size:17px;
+    padding:13px 16px; border-radius:2px; text-align:center; font-style:italic;
+    outline:none; transition:border-color .25s, box-shadow .25s;
+  }
+  .ask input::placeholder{ color:#6d6394; }
+  .ask input:focus{ border-color:var(--gold); box-shadow:0 0 0 3px rgba(201,162,39,0.15); }
+
+  /* ---------- SELECTION SCREEN ---------- */
+  #screen-select{
+    position:relative; z-index:1; width:100%;
+    display:flex; flex-direction:column; align-items:center;
+    transition:opacity .5s ease, transform .5s ease;
+  }
+  #screen-select.hidden{ opacity:0; transform:scale(.97); pointer-events:none; position:absolute; }
+
+  .status-row{
+    display:flex; flex-direction:column; align-items:center; gap:10px;
+    margin-bottom:8px;
+  }
+  .status-text{
+    font-family:'Cinzel', serif; font-size:13px; letter-spacing:.14em;
+    color:var(--gold-soft); text-transform:uppercase; text-align:center;
+  }
+  .shuffle-btn{
+    background:none; border:1px solid var(--line); color:var(--parchment-dim);
+    font-family:'Cinzel', serif; font-size:11px; letter-spacing:.15em;
+    text-transform:uppercase; padding:8px 18px; border-radius:20px; cursor:pointer;
+    transition:border-color .2s, color .2s;
+  }
+  .shuffle-btn:hover{ border-color:var(--gold); color:var(--gold-soft); }
+  .shuffle-btn:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+
+  .fan-stage{
+    position:relative;
+    width:100%;
+    max-width:900px;
+    height:calc(var(--radius) + var(--cardh) + var(--cardw) + 30px);
+    margin-top:34px;
+  }
+  .fancard{
+    position:absolute;
+    top:0; left:50%;
+    width:var(--cardw); height:var(--cardh);
+    margin-left:calc(var(--cardw) / -2);
+    transform-origin:50% var(--radius);
+    transition:transform .35s cubic-bezier(.34,1.56,.64,1), opacity .4s, filter .4s;
+    cursor:pointer;
+  }
+  .fancard .backface{
+    width:100%; height:100%; border-radius:6px;
+    background:
+      radial-gradient(circle at 50% 30%, rgba(138,111,216,0.35), transparent 60%),
+      linear-gradient(160deg, var(--ink-panel-2), var(--ink-panel));
+    border:1px solid var(--line);
+    box-shadow:0 10px 22px -10px rgba(0,0,0,0.7);
+    display:flex; align-items:center; justify-content:center;
+    position:relative;
+  }
+  .fancard .backface::after{
+    content:''; position:absolute; inset:4px; border:1px solid rgba(201,162,39,0.22); border-radius:4px;
+  }
+  .fancard .backface svg{ width:46%; height:46%; opacity:.8; color:var(--gold); position:relative; z-index:1; }
+
+  .fancard .badge{
+    position:absolute; top:-14px; left:50%; transform:translateX(-50%);
+    width:26px; height:26px; border-radius:50%;
+    background:var(--gold); color:#241b04; font-family:'Cinzel',serif;
+    font-weight:700; font-size:13px; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 4px 12px rgba(0,0,0,0.5); opacity:0; transition:opacity .25s, transform .25s;
+    transform:translateX(-50%) scale(.6);
+  }
+  .fancard.selected .badge{ opacity:1; transform:translateX(-50%) scale(1); }
+
+  .fancard:hover:not(.disabled):not(.selected){ filter:brightness(1.12); }
+  .fancard.selected .backface{
+    border-color:var(--gold); box-shadow:0 0 0 2px rgba(201,162,39,0.35), 0 14px 28px -10px rgba(201,162,39,0.5);
+  }
+  .fancard.disabled{ opacity:.28; filter:grayscale(.4); cursor:default; }
+  .fancard:focus-visible .backface{ outline:2px solid var(--parchment); outline-offset:2px; }
+
+  /* ---------- REVEAL SCREEN ---------- */
+  #screen-reveal{
+    position:relative; z-index:1; width:100%;
+    display:flex; flex-direction:column; align-items:center;
+    opacity:0; transform:translateY(14px);
+    transition:opacity .6s ease, transform .6s ease;
+    pointer-events:none;
+  }
+  #screen-reveal.active{ opacity:1; transform:none; pointer-events:auto; }
+
+  .spread{
+    display:flex; gap:26px; flex-wrap:wrap; justify-content:center;
+    width:100%; max-width:920px; margin-top:10px;
+  }
+  .slot{ display:flex; flex-direction:column; align-items:center; width:230px; }
+  .slot-label{
+    font-family:'Cinzel', serif; font-size:12px; letter-spacing:.22em;
+    color:var(--gold); text-transform:uppercase; margin-bottom:14px;
+    opacity:0; transform:translateY(6px); transition:opacity .5s, transform .5s;
+  }
+  .slot.show .slot-label{ opacity:1; transform:none; }
+
+  .card-scene{ width:190px; height:304px; perspective:1400px; }
+  .card{
+    width:100%; height:100%; position:relative;
+    transform-style:preserve-3d;
+    transition:transform .9s cubic-bezier(.4,.2,.2,1);
+  }
+  .card.flipped{ transform:rotateY(180deg); }
+
+  .face{
+    position:absolute; inset:0; backface-visibility:hidden;
+    border-radius:10px; border:1px solid var(--line);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    overflow:hidden;
+  }
+  .rface.back{
+    background:
+      radial-gradient(circle at 50% 30%, rgba(138,111,216,0.35), transparent 60%),
+      linear-gradient(160deg, var(--ink-panel-2), var(--ink-panel));
+    box-shadow:inset 0 0 0 1px rgba(201,162,39,0.15), 0 20px 40px -20px rgba(0,0,0,0.6);
+  }
+  .rface.back .back-frame{ position:absolute; inset:10px; border:1px solid var(--line); border-radius:6px; }
+  .rface.back svg{ width:66%; height:66%; opacity:.85; color:var(--gold); }
+
+  .rface.front{
+    background:linear-gradient(165deg, #23193f, #150f2a);
+    transform:rotateY(180deg);
+    padding:18px 15px 15px;
+    box-shadow:inset 0 0 0 1px rgba(201,162,39,0.2), 0 20px 45px -18px rgba(0,0,0,0.65);
+  }
+  .rface.front .icon{ width:72px; height:72px; margin-bottom:10px; }
+  .rface.front .icon svg{ width:100%; height:100%; }
+  .rface.front .name{
+    font-family:'Cinzel', serif; font-weight:600; font-size:17px;
+    text-align:center; color:var(--gold-soft); letter-spacing:.03em; margin:0 0 4px;
+  }
+  .rface.front .orient{
+    font-size:11px; letter-spacing:.18em; text-transform:uppercase;
+    color:var(--parchment-dim); margin-bottom:9px; font-family:'Cinzel',serif;
+  }
+  .rface.front .orient.reversed{ color:#c98a6b; }
+  .rface.front .meaning{
+    font-size:14px; line-height:1.5; text-align:center; color:var(--parchment);
+    font-style:italic; padding:0 4px;
+  }
+
+  .reading{
+    max-width:620px; margin-top:40px; text-align:center;
+    opacity:0; transform:translateY(10px);
+    transition:opacity .6s ease .3s, transform .6s ease .3s;
+  }
+  .reading.show{ opacity:1; transform:none; }
+  .reading .q{ font-style:italic; color:var(--parchment-dim); margin-bottom:10px; font-size:16px; }
+  .reading .rline{ width:60px; height:1px; background:var(--gold); margin:16px auto; opacity:.6; }
+
+  .again-btn{
+    margin-top:34px;
+    font-family:'Cinzel', serif; letter-spacing:.16em; font-size:13px; text-transform:uppercase;
+    background:transparent; border:1px solid var(--gold); color:var(--gold-soft);
+    padding:13px 32px; border-radius:2px; cursor:pointer; font-weight:600;
+    transition:background .2s, color .2s;
+  }
+  .again-btn:hover{ background:var(--gold); color:#241b04; }
+  .again-btn:focus-visible{ outline:2px solid var(--parchment); outline-offset:3px; }
+
+  footer{
+    position:relative; z-index:1; margin-top:56px;
+    font-family:'Cinzel', serif; font-size:11px; letter-spacing:.2em;
+    color:#524873; text-transform:uppercase;
+  }
+
+  @media (max-width:640px){
+    .slot{ width:180px; }
+    .card-scene{ width:160px; height:256px; }
+    .spread{ gap:20px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .card, .slot-label, .reading, .stars span, .fancard, #screen-select, #screen-reveal{ transition:none !important; animation:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stars" id="stars"></div>
+
+<header>
+  <div class="eyebrow">The Reader's Table</div>
+  <h1>심야의 타로</h1>
+  <p class="sub">테이블 위에 카드 스물두 장이 부채꼴로 펼쳐져 있습니다.<br>마음이 이끄는 대로 세 장을 골라주세요.</p>
+</header>
+
+<div class="divider"></div>
+
+<div class="ask">
+  <label for="question">오늘의 질문 (선택)</label>
+  <input id="question" type="text" placeholder="예: 지금 이 선택이 맞을까?" maxlength="60">
+</div>
+
+<!-- SELECTION SCREEN -->
+<section id="screen-select">
+  <div class="status-row">
+    <div class="status-text" id="statusText">카드를 3장 골라주세요 · 0 / 3</div>
+    <button class="shuffle-btn" id="shuffleBtn" type="button">카드 다시 섞기</button>
+  </div>
+  <div class="fan-stage" id="fanStage"></div>
+</section>
+
+<!-- REVEAL SCREEN -->
+<section id="screen-reveal">
+  <div class="spread" id="revealSpread"></div>
+  <div class="reading" id="reading">
+    <p class="q" id="readingQ"></p>
+    <div class="rline"></div>
+    <p style="color:var(--parchment-dim); font-size:14px; letter-spacing:.05em;">과거·현재·미래, 당신이 고른 세 장의 카드입니다.</p>
+  </div>
+  <button class="again-btn" id="againBtn" type="button">다시 카드 펼치기</button>
+</section>
+
+<footer>Major Arcana · 22 Cards</footer>
+
+<script>
+(function(){
+  // ambient stars
+  const starsEl = document.getElementById('stars');
+  for(let i=0;i<60;i++){
+    const s = document.createElement('span');
+    s.style.left = Math.random()*100+'%';
+    s.style.top = Math.random()*100+'%';
+    s.style.animationDelay = (Math.random()*4.5)+'s';
+    s.style.animationDuration = (3+Math.random()*3)+'s';
+    starsEl.appendChild(s);
+  }
+
+  const ICON = {
+    fool: '<circle cx="50" cy="30" r="12" stroke="currentColor" stroke-width="3" fill="none"/><path d="M50 42 L50 70 M50 55 L30 45 M50 55 L70 45 M50 70 L35 90 M50 70 L65 90" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/>',
+    magician: '<path d="M50 20 L50 85" stroke="currentColor" stroke-width="3"/><circle cx="50" cy="20" r="6" fill="currentColor"/><path d="M25 55 L75 55" stroke="currentColor" stroke-width="3"/><path d="M35 80 h30" stroke="currentColor" stroke-width="3"/>',
+    priestess: '<circle cx="50" cy="45" r="26" stroke="currentColor" stroke-width="3" fill="none"/><path d="M42 45a8 8 0 1 1 0 16 8 8 0 0 0 0-16Z" fill="currentColor"/><path d="M58 45a8 8 0 1 0 0-16 8 8 0 0 1 0 16Z" fill="none" stroke="currentColor" stroke-width="2"/>',
+    empress: '<circle cx="50" cy="35" r="10" stroke="currentColor" stroke-width="3" fill="none"/><path d="M30 85 Q50 55 70 85" stroke="currentColor" stroke-width="3" fill="none"/><path d="M50 45 L50 60" stroke="currentColor" stroke-width="3"/>',
+    emperor: '<rect x="34" y="30" width="32" height="40" rx="3" stroke="currentColor" stroke-width="3" fill="none"/><path d="M34 30 L50 15 L66 30" stroke="currentColor" stroke-width="3" fill="none"/>',
+    hierophant: '<path d="M50 15 L50 85 M35 30 L65 30 M30 50 L70 50" stroke="currentColor" stroke-width="3"/><circle cx="50" cy="15" r="5" fill="currentColor"/>',
+    lovers: '<circle cx="38" cy="45" r="14" stroke="currentColor" stroke-width="3" fill="none"/><circle cx="62" cy="45" r="14" stroke="currentColor" stroke-width="3" fill="none"/><path d="M45 80 L55 80" stroke="currentColor" stroke-width="3"/>',
+    chariot: '<rect x="30" y="30" width="40" height="26" rx="2" stroke="currentColor" stroke-width="3" fill="none"/><circle cx="35" cy="70" r="9" stroke="currentColor" stroke-width="3" fill="none"/><circle cx="65" cy="70" r="9" stroke="currentColor" stroke-width="3" fill="none"/>',
+    strength: '<path d="M50 20 a25 25 0 1 0 0.1 0" stroke="currentColor" stroke-width="3" fill="none"/><path d="M38 50 Q50 40 62 50" stroke="currentColor" stroke-width="3" fill="none"/>',
+    hermit: '<path d="M50 15 L35 85 L65 85 Z" stroke="currentColor" stroke-width="3" fill="none"/><circle cx="50" cy="35" r="6" fill="currentColor"/>',
+    wheel: '<circle cx="50" cy="50" r="28" stroke="currentColor" stroke-width="3" fill="none"/><path d="M50 22 L50 78 M22 50 L78 50" stroke="currentColor" stroke-width="2"/><circle cx="50" cy="50" r="6" fill="currentColor"/>',
+    justice: '<path d="M50 15 L50 75" stroke="currentColor" stroke-width="3"/><path d="M25 35 L75 35" stroke="currentColor" stroke-width="3"/><circle cx="25" cy="45" r="8" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="75" cy="45" r="8" stroke="currentColor" stroke-width="2" fill="none"/>',
+    hanged: '<path d="M30 25 L70 25" stroke="currentColor" stroke-width="3"/><path d="M50 25 L50 55" stroke="currentColor" stroke-width="3"/><circle cx="50" cy="68" r="12" stroke="currentColor" stroke-width="3" fill="none"/>',
+    death: '<path d="M50 20 L50 55 M35 40 L65 40" stroke="currentColor" stroke-width="3"/><path d="M35 70 Q50 90 65 70" stroke="currentColor" stroke-width="3" fill="none"/>',
+    temperance: '<circle cx="35" cy="40" r="14" stroke="currentColor" stroke-width="3" fill="none"/><circle cx="65" cy="60" r="14" stroke="currentColor" stroke-width="3" fill="none"/><path d="M45 45 L55 55" stroke="currentColor" stroke-width="2"/>',
+    devil: '<path d="M35 30 L30 15 M65 30 L70 15" stroke="currentColor" stroke-width="3"/><circle cx="50" cy="45" r="20" stroke="currentColor" stroke-width="3" fill="none"/><path d="M40 50 Q50 58 60 50" stroke="currentColor" stroke-width="2" fill="none"/>',
+    tower: '<rect x="38" y="30" width="24" height="50" stroke="currentColor" stroke-width="3" fill="none"/><path d="M50 15 L40 30 L60 30 Z" stroke="currentColor" stroke-width="2" fill="none"/><path d="M25 20 L35 30 M75 20 L65 30" stroke="currentColor" stroke-width="2"/>',
+    star: '<path d="M50 15 L57 38 L82 38 L61 52 L69 76 L50 62 L31 76 L39 52 L18 38 L43 38 Z" stroke="currentColor" stroke-width="2.5" fill="none"/>',
+    moon: '<path d="M58 20 A30 30 0 1 0 58 80 A24 24 0 1 1 58 20 Z" fill="currentColor"/>',
+    sun: '<circle cx="50" cy="50" r="16" stroke="currentColor" stroke-width="3" fill="none"/><path d="M50 15 L50 25 M50 75 L50 85 M15 50 L25 50 M75 50 L85 50 M27 27 L34 34 M66 66 L73 73 M73 27 L66 34 M34 66 L27 73" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+    judgement: '<path d="M50 20 a18 18 0 1 0 0.1 0" stroke="currentColor" stroke-width="3" fill="none"/><path d="M35 75 L65 75 M50 60 L50 85" stroke="currentColor" stroke-width="3"/>',
+    world: '<circle cx="50" cy="50" r="28" stroke="currentColor" stroke-width="3" fill="none"/><circle cx="50" cy="50" r="15" stroke="currentColor" stroke-width="2" fill="none"/>',
+    back: '<circle cx="50" cy="50" r="30" stroke="currentColor" stroke-width="1.5" fill="none" opacity="0.7"/><path d="M50 20 L54 44 L78 50 L54 56 L50 80 L46 56 L22 50 L46 44 Z" stroke="currentColor" stroke-width="1.5" fill="none"/>'
+  };
+
+  const CARDS = [
+    {id:'fool', name:'0. 바보', up:'새로운 시작 앞에서 두려움 없이 첫걸음을 내딛는 순간입니다.', rev:'준비 없는 도약이 위험을 부를 수 있으니 잠시 멈춰 점검하세요.'},
+    {id:'magician', name:'I. 마법사', up:'가진 재능과 자원을 모아 뜻한 바를 현실로 만들 힘이 있습니다.', rev:'재능을 흩뜨리거나 스스로를 과신하고 있지는 않은지 돌아보세요.'},
+    {id:'priestess', name:'II. 여사제', up:'말로 드러나지 않는 직관과 내면의 목소리에 귀 기울일 때입니다.', rev:'중요한 정보나 감정을 외면하고 있을 수 있습니다.'},
+    {id:'empress', name:'III. 여황제', up:'풍요와 돌봄, 창조적인 에너지가 가득 차오르고 있습니다.', rev:'과도한 의존이나 정체된 상황을 살펴볼 필요가 있습니다.'},
+    {id:'emperor', name:'IV. 황제', up:'체계와 원칙을 세워 상황을 안정적으로 통제할 수 있습니다.', rev:'지나친 통제나 경직된 태도가 관계를 어렵게 할 수 있습니다.'},
+    {id:'hierophant', name:'V. 교황', up:'전통적인 가르침이나 신뢰할 수 있는 조언이 길잡이가 됩니다.', rev:'틀에 박힌 규범에서 벗어나 자신만의 답을 찾아야 할 때입니다.'},
+    {id:'lovers', name:'VI. 연인', up:'가치관이 맞는 선택, 진심 어린 관계가 중심에 있습니다.', rev:'갈등이나 우유부단함으로 선택을 미루고 있을 수 있습니다.'},
+    {id:'chariot', name:'VII. 전차', up:'의지와 집중력으로 상반된 힘을 다스리며 앞으로 나아갑니다.', rev:'방향을 잃거나 통제력을 상실하고 있지 않은지 확인하세요.'},
+    {id:'strength', name:'VIII. 힘', up:'부드러움과 인내로 어려운 상황을 다스리는 진짜 용기입니다.', rev:'자신감 부족이나 감정 조절의 어려움이 드러날 수 있습니다.'},
+    {id:'hermit', name:'IX. 은둔자', up:'홀로 머무는 시간 속에서 답을 찾는 성찰의 시기입니다.', rev:'고립이 지나쳐 필요한 도움조차 거절하고 있을 수 있습니다.'},
+    {id:'wheel', name:'X. 운명의 수레바퀴', up:'흐름이 바뀌는 전환점, 예상치 못한 좋은 변화가 찾아옵니다.', rev:'통제할 수 없는 변화 앞에서 저항하고 있을 수 있습니다.'},
+    {id:'justice', name:'XI. 정의', up:'공정한 판단과 균형 잡힌 시각으로 옳은 결정을 내릴 때입니다.', rev:'불공정함이나 책임 회피가 문제를 키우고 있을 수 있습니다.'},
+    {id:'hanged', name:'XII. 매달린 사람', up:'멈추고 관점을 바꿔볼 때 비로소 보이는 것들이 있습니다.', rev:'불필요한 희생이나 정체된 기다림을 끝낼 때입니다.'},
+    {id:'death', name:'XIII. 죽음', up:'하나의 국면이 끝나고 완전히 새로운 단계가 시작됩니다.', rev:'변화를 거부하며 낡은 것에 매달리고 있을 수 있습니다.'},
+    {id:'temperance', name:'XIV. 절제', up:'서로 다른 것들 사이에서 균형과 조화를 찾아가는 과정입니다.', rev:'극단으로 치우치거나 균형이 무너진 상태를 조심하세요.'},
+    {id:'devil', name:'XV. 악마', up:'집착이나 유혹, 스스로를 옭아매는 사슬을 직시해야 합니다.', rev:'묶여 있던 것에서 벗어나 자유를 되찾을 기회입니다.'},
+    {id:'tower', name:'XVI. 탑', up:'갑작스러운 붕괴처럼 보이지만 잘못된 기반을 바로잡는 계기입니다.', rev:'다가올 변화를 두려워해 미루고만 있을 수 있습니다.'},
+    {id:'star', name:'XVII. 별', up:'절망 뒤에 찾아오는 희망과 치유, 회복의 신호입니다.', rev:'신뢰나 희망을 잃고 지쳐 있는 상태일 수 있습니다.'},
+    {id:'moon', name:'XVIII. 달', up:'불확실함 속에서도 직관을 믿고 천천히 나아가야 할 때입니다.', rev:'혼란과 불안, 감춰진 것이 드러나며 오해가 풀립니다.'},
+    {id:'sun', name:'XIX. 태양', up:'명료함과 활력, 있는 그대로의 기쁨이 가득한 시기입니다.', rev:'낙관이 지나쳐 현실을 가볍게 보고 있지는 않은지 점검하세요.'},
+    {id:'judgement', name:'XX. 심판', up:'과거를 정리하고 진정한 부름에 응답해 다시 일어설 때입니다.', rev:'자기 비판이나 과거에 대한 후회에 머물러 있을 수 있습니다.'},
+    {id:'world', name:'XXI. 세계', up:'하나의 여정이 완성되고 성취와 통합의 결실을 맺습니다.', rev:'마무리 짓지 못한 일이 남아 완성이 지연되고 있습니다.'}
+  ];
+
+  const LABELS = ['과거','현재','미래'];
+  const ANGLE_TOTAL = 104; // degrees
+
+  const fanStage = document.getElementById('fanStage');
+  const statusText = document.getElementById('statusText');
+  const shuffleBtn = document.getElementById('shuffleBtn');
+  const screenSelect = document.getElementById('screen-select');
+  const screenReveal = document.getElementById('screen-reveal');
+  const revealSpread = document.getElementById('revealSpread');
+  const readingEl = document.getElementById('reading');
+  const readingQ = document.getElementById('readingQ');
+  const againBtn = document.getElementById('againBtn');
+  const questionInput = document.getElementById('question');
+
+  let deckAssignment = [];
+  let selectedOrder = [];
+  let locked = false;
+
+  function shuffleArray(arr){
+    const a = [...arr];
+    for(let i=a.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [a[i],a[j]] = [a[j],a[i]];
+    }
+    return a;
+  }
+
+  function backSvg(){
+    return '<svg viewBox="0 0 100 100" fill="none">'+ICON.back+'</svg>';
+  }
+  function frontSvg(id){
+    return '<svg viewBox="0 0 100 100" fill="none">'+ICON[id]+'</svg>';
+  }
+
+  function updateStatus(){
+    if(selectedOrder.length >= 3){
+      statusText.textContent = '카드를 살펴보는 중...';
+    } else {
+      statusText.textContent = `카드를 3장 골라주세요 · ${selectedOrder.length} / 3`;
+    }
+  }
+
+  function renderFan(){
+    deckAssignment = shuffleArray(CARDS).map(c => ({...c, reversed: Math.random() < 0.35}));
+    selectedOrder = [];
+    locked = false;
+    updateStatus();
+
+    fanStage.innerHTML = '';
+    const n = deckAssignment.length;
+    const start = -ANGLE_TOTAL/2;
+    const step = ANGLE_TOTAL/(n-1);
+
+    deckAssignment.forEach((card, i) => {
+      const angle = start + step*i;
+      const el = document.createElement('div');
+      el.className = 'fancard';
+      el.style.transform = `rotate(${angle}deg)`;
+      el.style.zIndex = String(i);
+      el.setAttribute('tabindex','0');
+      el.setAttribute('role','button');
+      el.setAttribute('aria-label', `카드 ${i+1}번 뽑기`);
+      el.dataset.angle = angle;
+      el.dataset.index = i;
+      el.innerHTML = `<div class="badge"></div><div class="backface">${backSvg()}</div>`;
+      el.addEventListener('click', () => handlePick(i, el));
+      el.addEventListener('keydown', (e) => {
+        if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); handlePick(i, el); }
+      });
+      fanStage.appendChild(el);
+    });
+  }
+
+  function liftTransform(angle){
+    return `rotate(${angle}deg) translateY(-18px) scale(1.07)`;
+  }
+
+  function handlePick(i, el){
+    if(locked) return;
+    const angle = el.dataset.angle;
+
+    if(el.classList.contains('selected')){
+      // deselect
+      el.classList.remove('selected');
+      el.style.transform = `rotate(${angle}deg)`;
+      el.style.zIndex = el.dataset.index;
+      el.querySelector('.badge').textContent = '';
+      selectedOrder = selectedOrder.filter(idx => idx !== i);
+      // renumber remaining badges
+      selectedOrder.forEach((idx, order) => {
+        const node = fanStage.children[idx];
+        node.querySelector('.badge').textContent = order+1;
+      });
+      updateStatus();
+      return;
+    }
+
+    if(selectedOrder.length >= 3) return;
+
+    selectedOrder.push(i);
+    el.classList.add('selected');
+    el.style.transform = liftTransform(angle);
+    el.style.zIndex = 200 + selectedOrder.length;
+    el.querySelector('.badge').textContent = selectedOrder.length;
+    updateStatus();
+
+    if(selectedOrder.length === 3){
+      locked = true;
+      Array.from(fanStage.children).forEach((node, idx) => {
+        if(!selectedOrder.includes(idx)) node.classList.add('disabled');
+      });
+      setTimeout(goToReveal, 950);
+    }
+  }
+
+  function goToReveal(){
+    revealSpread.innerHTML = '';
+    selectedOrder.forEach((fanIdx, slotIdx) => {
+      const slot = document.createElement('div');
+      slot.className = 'slot';
+      slot.innerHTML = `
+        <div class="slot-label">${LABELS[slotIdx]}</div>
+        <div class="card-scene">
+          <div class="card" id="rcard-${slotIdx}">
+            <div class="rface back"><div class="back-frame"></div>${backSvg()}</div>
+            <div class="rface front" id="rfront-${slotIdx}"></div>
+          </div>
+        </div>`;
+      revealSpread.appendChild(slot);
+
+      const card = deckAssignment[fanIdx];
+      const isRev = card.reversed;
+      document.getElementById(`rfront-${slotIdx}`).innerHTML = `
+        <div class="icon" style="color:var(--gold-soft);${isRev ? 'transform:rotate(180deg);' : ''}">${frontSvg(card.id)}</div>
+        <p class="name">${card.name}</p>
+        <p class="orient ${isRev ? 'reversed':''}">${isRev ? '역방향' : '정방향'}</p>
+        <p class="meaning">${isRev ? card.rev : card.up}</p>`;
+    });
+
+    // fix icon color for back faces too
+    revealSpread.querySelectorAll('.rface.back svg').forEach(svg => svg.style.color = 'var(--gold)');
+
+    readingEl.classList.remove('show');
+    screenSelect.classList.add('hidden');
+    screenReveal.classList.add('active');
+
+    selectedOrder.forEach((_, slotIdx) => {
+      setTimeout(() => {
+        document.getElementById(`rcard-${slotIdx}`).classList.add('flipped');
+        revealSpread.children[slotIdx].classList.add('show');
+      }, 380*slotIdx + 250);
+    });
+
+    setTimeout(() => {
+      const q = questionInput.value.trim();
+      readingQ.textContent = q ? `“${q}”` : '조용히 마음속으로 던진 질문에게';
+      readingEl.classList.add('show');
+    }, 380*selectedOrder.length + 550);
+  }
+
+  shuffleBtn.addEventListener('click', renderFan);
+  againBtn.addEventListener('click', () => {
+    screenReveal.classList.remove('active');
+    screenSelect.classList.remove('hidden');
+    renderFan();
+  });
+
+  renderFan();
+})();
+</script>
+</body>
+</html>
